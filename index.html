@@ -2822,6 +2822,25 @@ async function getVerdicts(prompt) {
   throw new Error('kein Anbieter gewählt');
 }
 
+// Bau 04.K: an einen Cloud-Anbieter geht nur verdeckter Text (Modul 25 und
+// Namensliste, siehe Modul 04). WebLLM rechnet auf dem Gerät und braucht keine
+// Maske; window.SAGE_KI_RICHTER_AUS = true schaltet auch ihn ab.
+function richterSperre(provider) {
+  if (window.SAGE_KI_RICHTER_AUS === true) return 'von dieser App abgeschaltet';
+  if (!CLOUD_PROVIDERS.includes(provider)) return null;
+  const m = window.SbkimMatch;
+  return m && typeof m.kiRichterSperre === 'function' ? m.kiRichterSperre() : 'keine Maske geladen (Modul 04/25)';
+}
+// Schalter ausgrauen, mit kurzem Grund; der Klick prüft neu.
+function zeigeRichterSperre() {
+  const p = $('judgeprov').value;
+  const grund = CLOUD_PROVIDERS.includes(p) || p === 'webllm' ? richterSperre(p) : null;
+  $('judgerun').setAttribute('aria-disabled', grund ? 'true' : 'false');
+  $('judgerun').style.opacity = grund ? '0.45' : '';
+  if (grund) { $('judgestatus').className = 'status err'; $('judgestatus').textContent = 'KI-Richter gesperrt: ' + grund; }
+  return grund;
+}
+
 async function judgeView(view) {
   if (!view.answers.length || !view.qEv) return;   // zurückgezogene Frage: nichts zu bewerten
   const wahl = richterAuswahl(view.qEv.content, view.answers.map((e) => e.ev.content));
@@ -2836,8 +2855,17 @@ async function judgeView(view) {
     e.li.setAttribute('data-ausgeschlossen', 'ki-anweisung');
   }
   const gesendet = wahl.senden.map((i) => view.answers[i]);
+  const provider = $('judgeprov').value;
+  const sperre = richterSperre(provider);
+  if (sperre) throw new Error('KI-Richter gesperrt: ' + sperre);
+  let klar = [view.qEv.content, ...gesendet.map((e) => e.ev.content)];
+  let maske = null;
+  if (CLOUD_PROVIDERS.includes(provider)) {
+    maske = window.SbkimMatch.kiMaske(klar);   // wirft, wenn ein Name stehen bliebe
+    klar = maske.texte;
+  }
   const verdicts = gesendet.length
-    ? await getVerdicts(buildJudgePrompt(view.qEv.content, gesendet.map((e) => e.ev.content)))
+    ? await getVerdicts(buildJudgePrompt(klar[0], klar.slice(1)))
     : [];
   for (const v of verdicts) {
     const e = gesendet[v.i];
@@ -2846,7 +2874,7 @@ async function judgeView(view) {
     e.judgeBadge.textContent = '⚖️ ' + v.score.toFixed(2);
     e.judgeBadge.className = 'a-judge ' + (v.score >= 0.7 ? 'hi' : v.score >= 0.4 ? 'mid' : 'lo'); // Richter: 0..1
     e.judgeBadge.style.display = '';
-    if (v.grund) { e.grund.textContent = v.grund; e.grund.style.display = ''; }
+    if (v.grund) { e.grund.textContent = maske ? maske.zurueck(String(v.grund)) : v.grund; e.grund.style.display = ''; }
   }
   // Richter-Urteil hat Vorrang vor dem Cosinus; höchste Bewertung oben.
   const ordered = view.answers.slice().sort((a, b) =>
@@ -2899,6 +2927,7 @@ $('judgeprov').addEventListener('change', () => {
     : free
       ? 'Modell-Klasse wählen → „⬇️ Modell laden", dann „Richter anwenden". Gratis, langsamer, nicht ganz so stark.'
       : 'aus — gratis Embedding-Weg bleibt aktiv';
+  zeigeRichterSperre();
   persistJudge();
 });
 $('judgekey').addEventListener('input', persistJudge);
@@ -2987,6 +3016,7 @@ $('webllm-clear').addEventListener('click', async () => {
 $('judgerun').addEventListener('click', async () => {
   const provider = $('judgeprov').value;
   const st = $('judgestatus');
+  if (zeigeRichterSperre()) return;
   if (provider === 'claude' && !$('judgekey').value.trim()) {
     st.className = 'status err'; st.textContent = 'kein Schlüssel eingegeben'; return;
   }
@@ -4620,6 +4650,7 @@ window.__kb = { dispatch, pinContact, contacts: () => dmContacts, me: () => pubH
     "./modules/01_storage.js",
     "modules/20_schluessel_safe.js",
     "./assets/storage-init.js",
+    "./modules/25_pseudonym.js",          // Maske vor dem KI-Richter (Sage Bau 04.K)
     "./modules/04_match.js",
     "./modules/pruefer-mail.js",          // Prüfliste vor dem KI-Richter (Sage Bau 04.J)
     "./modules/02_spore.js",
