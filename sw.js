@@ -53,7 +53,7 @@
  */
 "use strict";
 
-var CACHE_VERSION = "kimboard-v101";
+var CACHE_VERSION = "kimboard-v102";
 
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
@@ -89,6 +89,7 @@ var APP_SHELL = [
   "./modules/01_storage.js",
   "./modules/02_spore.js",
   "./modules/03_embedding.js",
+  "./modules/25_pseudonym.js",
   "./modules/04_match.js",
   "./modules/pruefer-mail.js",
   "./modules/05_anastomose.js",
