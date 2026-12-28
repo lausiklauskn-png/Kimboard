@@ -583,6 +583,13 @@
       </select>
       <button id="webllmload" class="ghost" style="display:none;">⬇️ Modell laden</button>
       <button id="webllm-clear" class="tbtn" title="Heruntergeladene KI-Modelle vom Gerät löschen (Speicher freigeben)">🗑 KI-Modelle löschen</button>
+      <details id="maskebox" style="display:none; flex-basis:100%; font-size:0.85rem;">
+        <summary>🕶 Maske: was nicht an die KI geht</summary>
+        <p style="color:var(--dim); margin:6px 0;">E-Mail-Adressen, Telefonnummern, IBAN, Anschriften, Beträge und Daten erkennt die Maske selbst. Trage hier zusätzlich ein, was verdeckt werden soll: Namen, Kundennummern, Bankverbindungen und Ähnliches, eine Angabe je Zeile. Ohne Eintrag bleibt der Richter gesperrt. Die Liste bleibt auf diesem Gerät (unverschlüsselt).</p>
+        <textarea id="maskewerte" rows="3" aria-label="Was verdeckt werden soll, eine Angabe je Zeile" style="width:100%;"></textarea>
+        <button id="maskezeigen" class="ghost" type="button">👁 Das sieht die KI</button>
+        <pre id="maskevorschau" style="white-space:pre-wrap; margin:6px 0 0;"></pre>
+      </details>
       <button id="judgerun" class="ghost" style="display:none;">⚖️ Richter anwenden</button>
       <span class="status" id="judgestatus"></span>
     </div>
@@ -2915,6 +2922,7 @@ $('judgeprov').addEventListener('change', () => {
   $('webllmmodel').style.display = free ? '' : 'none';
   $('webllmload').style.display = free ? '' : 'none';
   $('judgerun').style.display = (cloud || free) ? '' : 'none';
+  $('maskebox').style.display = cloud ? '' : 'none';
   if (cloud) {
     $('judgekeylink').href = JUDGE[p].keyUrl;
     const store = loadJudgeStore();
@@ -2959,6 +2967,27 @@ $('orFree').addEventListener('click', async () => {
     st.className = 'status err'; st.textContent = 'Gratis-Liste nicht ladbar (' + (e.message || e) + ') — Standard-Auswahl bleibt.';
   }
   $('orFree').disabled = false;
+});
+
+// Maske: eigene Angaben (nur auf diesem Gerät) und Vorschau.
+const LS_MASKE = 'kimboard_maske';
+try { $('maskewerte').value = localStorage.getItem(LS_MASKE) || ''; } catch { /* */ }
+window.SAGE_KI_MASKE_NAMEN = () => $('maskewerte').value.split('\n').map((z) => z.trim()).filter(Boolean);
+$('maskewerte').addEventListener('input', () => {
+  try { localStorage.setItem(LS_MASKE, $('maskewerte').value); } catch { /* */ }
+  $('maskevorschau').textContent = '';
+  if (!zeigeRichterSperre()) { $('judgestatus').className = 'status'; $('judgestatus').textContent = ''; }
+});
+$('maskezeigen').addEventListener('click', () => {
+  const ziel = $('maskevorschau');
+  const klar = [];
+  for (const v of qViews.values()) klar.push(v.qEv.content, ...v.answers.map((e) => e.ev.content));
+  if (!klar.length) { ziel.textContent = 'Noch keine Fragen auf dem Brett.'; return; }
+  try {
+    const m = window.SbkimMatch;
+    const grund = m.kiRichterSperre();
+    ziel.textContent = grund ? 'Gesperrt: ' + grund : m.kiMaske(klar).texte.join('\n\n');
+  } catch (e) { ziel.textContent = 'Gesperrt: ' + (e.message || e); }
 });
 
 // Beim Laden: zuletzt gewählten Anbieter + dessen Schlüssel wiederherstellen.
