@@ -6,7 +6,7 @@
  * Klartext) bleibt beim Aufrufer. Die Antwort einer KI wird danach mit
  * `rehydrate` wieder in Klartext verwandelt.
  *
- * GENERATION 2 (2026-09-28): der Kern des Sende-Prüfers
+ * GENERATION 3 (2026-12-22): Sorte ADRESSE. GENERATION 2 (2026-09-28): der Kern des Sende-Prüfers
  * (lausiklauskn-png/Sende-Pruefer, Prüfmerkmale 1–10 aus
  * Kimhub/auftraege/sende-pruefer.json) ist hierher umgezogen (Klaus
  * 2026-09-28: „der Kern soll ein eigenes Modul sein in Sage, was dann überall
@@ -37,6 +37,13 @@
  *     (Lookbehind fehlt in alten Browsern), fällt einzeln aus und steht in
  *     `_meta.ausgefallen` — statt das ganze Modul beim Laden umzuwerfen.
  *
+ * ADRESSE (2026-12-22): Straße mit Hausnummer, auch „ABC-Straße 5“,
+ * „Kornmarkt 7“, „Am Alten Markt 7“, dahinter PLZ und Ort (auch ohne
+ * Leerzeichen nach dem Komma). Die Regel stammt aus Meine-Familienakte.
+ * Bekannte Grenzen: eine Straße ohne Straßenwort mitten im Satz ohne PLZ
+ * („AWO-Weg 3“, „Mühlenhain 3“), ein Ort ohne Straße davor, Straße ohne
+ * Hausnummer.
+ *
  * DATUM (2026-10-02, Klaus' Grenzen-Liste Punkt 4): Daten sind standardmäßig
  * an, weil ein Geburtsdatum eine Person kenntlich macht. Eine Frist geht dabei
  * nicht verloren — die KI schreibt „bis ⟦DATUM-1⟧", `rehydrate` setzt sie
@@ -51,7 +58,7 @@
  * ergibt „Meier", ein Name mitten im Satz wird nicht vorgeschlagen.
  *
  * Ehrliche Grenzen: Pseudonymisierung ≠ Verschlüsselung. Was kein Muster hat
- * (Adressen, „die Filialleiterin in Kiel"), erkennt es nicht. Ein Datum ohne
+ * („die Filialleiterin in Kiel"), erkennt es nicht; Anschriften nur wie oben. Ein Datum ohne
  * Tag („März 2026") und englische Schreibweisen („March 12") auch nicht.
  * Namen erkennt es nur aus der mitgegebenen Liste. Nur Text — Bilder nicht.
  *
@@ -141,6 +148,113 @@
   var DATUM_ISO = /\b(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/g;
   var DATUM_WORT = rx("DATUM", "(?<![\\d.])" + TAG + "\\.\\s?" + MONATSNAME + "(?:\\.|(?![\\p{L}]))(?:\\s?\\d{4}(?!\\d))?", "gu");
 
+  // ── Anschrift: Straße mit Hausnummer (Übernahme aus Meine-Familienakte,
+  // lib/maske.ts, Stand dba6a8cd, 2026-12-22). Wer eine Liste ändert, zieht die
+  // Gegenseite nach. Kein verschachteltes Muster: vom Wort mit Hausnummer aus
+  // höchstens 120 Zeichen zurück, Teil für Teil.
+  var STRASSENWORT = rx("ADRESSE", "^(?:Stra(?:ß|ss)e|STRA(?:SS|ß|ẞ)E|stra(?:ß|ss)e|Str|STR|str|Weg|WEG|Allee|ALLEE|Platz|PLATZ|Gasse|GASSE|Ring|RING|Damm|DAMM|Ufer|UFER|Chaussee|CHAUSSEE)$", "u");
+  var STRASSENENDE = rx("ADRESSE", "(?:markt|graben|wall|kamp|winkel|promenade|stieg|stiege|steig|pfad|hof|twiete|redder|hang|berg|feld|blick|wiese|aue|siedlung|koppel|eck)$", "iu");
+  var NUR_VERBUNDEN = rx("ADRESSE", "^(?:Haus|Tor|Park|Garten|Brücke|Kai|Zeile|Passage|Tal|Höhe|Grund|See|Quartier|Hafen)$", "iu");
+  var KEIN_STRASSENENDE = rx("ADRESSE", "(?:(?:an|ab|auf|um|ein|aus|zu|über|kosten|preis|temperatur)stieg|(?:bahn|bus|geh|bürger|an|lauf)steig|(?:bahn|fried|innen|hinter|schul|pausen|gerichts|bau|betriebs|wertstoff|recycling|bauern|vor|werk)hof|(?:super|bau|arbeits|aktien|floh|wochen|weihnachts|getränke|verbraucher|fach|elektro|garten|wert|welt|binnen|finanz|kapital|immobilien|wohnungs|energie|strom|lebensmittel|drogerie|möbel|absatz|jahr|bio|groß|einzel)markt|(?:erd|schutz|grenz|fire|pay|ring)wall|(?:schützen|straßen|entwässerungs|abwasser)graben|(?:lehr|datei|lern|klick|trampel|such|verzeichnis|ordner|menü|karriere)pfad|(?:blick|neigungs|kurs|dreh|steigungs|öffnungs|anstell|knick|betrachtungs)winkel|(?:an|ab|zusammen|vor|über|aus|um)hang|(?:nürn|heidel|bam|witten|königs|frei|arn|vorarl|württem|branden|eis|schulden|müll)berg|(?:um|text|eingabe|ausgabe|formular|daten|datums|spiel|such|pflicht|ankreuz|namens?|adress|zahlen|auswahl|schrift|betreff|vor|biele|kre|magnet|zusatz|kontroll|options|status|themen|berufs|hand|markier|code|wahl|(?:ung|keit|heit|schaft|ion|tät|beit)s)feld|(?:über|rück|ein|aus|augen|durch|seiten|weit|an)blick)$", "u");
+  var KEINE_STRASSE = new Set("anlage anlagen tabelle abbildung abb zeile spalte seite fassung klasse gruppe stufe woche kalenderwoche regel summe höhe jahr jahre monat monate tag tage quartal ziffer nummer nr punkt abschnitt absatz paragraf paragraph kapitel phase runde version folge etage stock reihe rang platz band heft ausgabe artikel position pos teil schritt fall alter umfang wert betrag jänner januar februar märz april mai juni juli august september oktober november dezember montag dienstag mittwoch donnerstag freitag samstag sonntag minute minuten stunde stunden prozent euro raum zimmer gleis halle tor bereich haus wohnung rechnung vertrag brief schreiben bescheid paket termin kurs saal bus linie zug tisch nächsten letzten ersten alter".split(" "));
+  var KEIN_VORWORT = new Set("der die das den dem des ein eine einen einem einer eines dieser diese dieses diesen diesem jeder jede jedes welcher welche welches alle viele mehrere beide im am in an auf auch ab aus bei beim zum zur vom von mit nach und oder auf unser unsere ihr ihre mein meine sein seine kein keine erster erste erstes zweiter zweite zweites dritter dritte drittes letzter letzte letztes nächster nächste nächstes weiterer weitere weiteres freier freie freies leeres neues herr herrn frau familie wohnhaft anschrift adresse straße strasse platz weg etage tel telefon".split(" "));
+  var HAUSNUMMER = "(?!(?:19|20)\\d{2}(?!\\d))\\d{1,4}(?:[ \\t]?(?![mM](?![\\p{L}\\p{N}]))[a-zA-Z](?![\\p{L}\\p{N}]))?(?:[ \\t]?[-/][ \\t]?\\d{1,4}[a-zA-Z]?(?![\\p{L}\\p{N}]))?(?![\\p{L}\\p{N}]|[.,:](?!\\d{5}[ \\t]+\\p{Lu})\\d|\\.[ \\t]*\\p{Ll}|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|Meter|Grad|km|m|cm|Tage?|Wochen?|Monate?|Jahre?|Stunden?|Minuten?|Personen|Plätze|von[ \\t]+\\d+)(?![\\p{L}]))";
+  var NUMMER_DANACH = rx("ADRESSE", "^[ \\t]{0,3}" + HAUSNUMMER, "u");
+  var ZUSATZ_DANACH = rx("ADRESSE", "^[ \\t]+(?:der|des|dem|am|an der|an den|zum|zur|von)[ \\t]+(?:\\d{1,2}\\.[ \\t]+)?\\p{Lu}[\\p{L}-]{1,40}(?:[ \\t]+\\p{Lu}[\\p{L}-]{1,40})?[ \\t]+" + HAUSNUMMER, "u");
+  var STRASSE_RE = rx("ADRESSE", "(?<![\\p{L}\\p{N}])(?:\\p{Lu}[\\p{L}.]{0,30}[ -]){0,6}\\p{Lu}[\\p{Ll}.]{0,30}(?:straße|strasse|str\\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)(?:\\s?\\d{1,4}(?:\\s?[a-zA-Z](?![\\p{L}]))?(?:\\s?[-/]\\s?\\d{1,4}[a-zA-Z]?)?)(?![\\p{L}\\p{N}]|[.,](?!\\d{5}[ \\t]+\\p{Lu})\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))", "gu");
+  var STRASSE_SATZ_RE = rx("ADRESSE", "(?<![\\p{L}\\p{N}])(?:Am|An der|An den|An dem|Im|In der|In den|Auf dem|Auf der|Auf den|Zum|Zur|Hinter der|Hinter dem|Unter den|Vor dem|Bei der|Beim|Unterm|Überm)[ \\t]+((?:\\p{Lu}[\\p{Ll}ß-]*[ \\t]+){0,2}\\p{Lu}[\\p{Ll}ß-]+)[ \\t]+[1-9]\\d{0,2}(?:[ \\t]?[a-z](?![\\p{L}]))?(?![\\p{L}\\p{N}]|[.,](?!\\d{5}[ \\t]+\\p{Lu})\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))", "gu");
+  var WORT = rx("ADRESSE", "\\p{L}+", "gu");
+  var BUCHSTABE_PUNKT = rx("ADRESSE", "[\\p{L}.]", "u"), NAMENSTEIL = rx("ADRESSE", "[\\p{L}.-]", "u");
+  var GROSSWORT = rx("ADRESSE", "^\\p{Lu}[\\p{L}.-]*$", "u"), ZWEI_BUCHSTABEN = rx("ADRESSE", "\\p{L}{2}", "u");
+  function keineStrasse(name) {
+    return name.split(/\s+/).some(function (w) {
+      return KEINE_STRASSE.has(w.toLowerCase()) || /(?:nummer|datum|zeichen|seite|jahr|tag|woche)$/i.test(w);
+    });
+  }
+  // PLZ + Ort hinter der Straße, auch ohne Leerzeichen nach dem Komma.
+  var ORT_DANACH = rx("ADRESSE", "^(?:[ \\t]*[,;|•·–—*./-]?[ \\t]*)(?:D-)?(\\d{5}[ \\t]+\\p{Lu}[\\p{Ll}ß]+(?:-\\p{Lu}[\\p{Ll}ß]+)*(?:[ ](?:am|an der|bei|im|ob der)[ ]\\p{Lu}[\\p{Ll}ß]+)?)", "u");
+
+  // Fundstellen der Straßen MIT Lage: [[start, ende], …].
+  function strassenStellen(text) {
+    var out = [];
+    if (!WORT || !STRASSENWORT || !STRASSENENDE || !NUR_VERBUNDEN || !KEIN_STRASSENENDE || !NUMMER_DANACH || !ZUSATZ_DANACH || !BUCHSTABE_PUNKT || !NAMENSTEIL || !GROSSWORT || !ZWEI_BUCHSTABEN) return out;
+    var m;
+    WORT.lastIndex = 0;
+    while ((m = WORT.exec(text)) !== null) {
+      var wort = m[0], i = m.index, laut = wort.length <= 40 ? wort.slice(-14) : "";
+      if (!laut) continue;
+      var eigen = STRASSENWORT.test(wort), endung = !eigen && STRASSENENDE.test(laut),
+        haus = !eigen && !endung && NUR_VERBUNDEN.test(wort);
+      if (!eigen && !endung && !haus) continue;
+      if (i > 0 && /[0-9]/.test(text[i - 1])) continue;
+      var punkt = eigen && text[i + wort.length] === "." ? 1 : 0, ende = i + wort.length + punkt;
+      var nach = text.slice(ende, ende + 140);
+      var nummer = NUMMER_DANACH.exec(nach) || (eigen && /^[A-ZÄÖÜ]/.test(wort) ? ZUSATZ_DANACH.exec(nach) : null);
+      if (!nummer) continue;
+      var vor = text.slice(Math.max(0, i - 120), i);
+      // „Karl-von-Ossietzky-“ direkt davor (auch mit Zeilenende hinter dem letzten Bindestrich)
+      var rand = /-[ \t]*\n[ \t]*$/.exec(vor.slice(-12)), ab = i, teile = 0, q, k;
+      for (q = rand ? vor.length - rand[0].length + 1 : vor.length; q > 0 && vor[q - 1] === "-" && teile < 8; teile++) {
+        k = q - 1;
+        while (k > 0 && BUCHSTABE_PUNKT.test(vor[k - 1])) k--;
+        if (k === q - 1) break;
+        ab = i - (vor.length - k); q = k;
+      }
+      var verbunden = ab < i, erstes = text.slice(ab, i).split("-")[0];
+      // „Lange “, „Karl Marx “ davor: großgeschriebene Wörter derselben Zeile.
+      var solo = endung && STRASSENENDE.exec(laut)[0].length === wort.length;
+      var hoechstens = eigen ? 3 : solo && !verbunden ? 1 : 0, woerter = 0;
+      for (q = vor.length - (i - ab); q > 1 && /[ \t]/.test(vor[q - 1]) && woerter < hoechstens; woerter++) {
+        var e = q - 1;
+        while (e > q - 3 && e > 0 && /[ \t]/.test(vor[e - 1])) e--;
+        k = e;
+        while (k > 0 && NAMENSTEIL.test(vor[k - 1])) k--;
+        var w = vor.slice(k, e), klein = w.toLowerCase();
+        if (!GROSSWORT.test(w) || (/[.!?]$/.test(w) && w.length > 4) || KEIN_VORWORT.has(klein) ||
+          (KEINE_STRASSE.has(klein) && klein !== "alter") || (!eigen && !/(?:e|er|es|en)$/i.test(w)) ||
+          (k > 0 && /[0-9@_\/⟧]/.test(vor[k - 1]))) break;
+        ab = i - (vor.length - k); q = k;
+      }
+      var zusatz = ZWEI_BUCHSTABEN.test(nummer[0]);
+      if (/^[a-zäöü]/.test(wort) && !verbunden) continue; // „die straße 5“
+      if (!zusatz && ab === i && (eigen || haus || solo)) continue; // „Die Straße 5“, „auf Platz 1“
+      if (endung && !solo && (/^[a-zäöü]/.test(wort) || KEIN_STRASSENENDE.test(wort.toLowerCase()))) continue;
+      if (haus && teile < 2) continue;
+      if (!zusatz && verbunden && woerter === 0 && teile === 1 && (keineStrasse(erstes) ||
+        /(?:ungs|eits|ions|täts|dienst|schul|rechts)$/i.test(erstes) ||
+        (/^[A-ZÄÖÜ]{2,4}$/.test(erstes) && /^(?:Platz|Weg|Hof)$/.test(wort)))) continue; // aber „ABC-Straße 5“
+      out.push([ab, ende + nummer[0].length]);
+    }
+    return out;
+  }
+
+  // Alle Anschrift-Funde: Straße (drei Wege) und dahinter PLZ + Ort.
+  function adressStellen(text) {
+    var stellen = strassenStellen(text), m;
+    if (STRASSE_RE) {
+      STRASSE_RE.lastIndex = 0;
+      while ((m = STRASSE_RE.exec(text)) !== null) stellen.push([m.index, m.index + m[0].length]);
+    }
+    if (STRASSE_SATZ_RE) {
+      STRASSE_SATZ_RE.lastIndex = 0;
+      while ((m = STRASSE_SATZ_RE.exec(text)) !== null) {
+        if (!keineStrasse(m[1])) stellen.push([m.index, m.index + m[0].length]);
+      }
+    }
+    var out = [];
+    stellen.forEach(function (s) {
+      var a = s[0], b = s[1];
+      while (b > a && /\s/.test(text[b - 1])) b--;
+      out.push({ start: a, end: b });
+      var ort = ORT_DANACH && ORT_DANACH.exec(text.slice(b, b + 120));
+      if (ort) {
+        var start = b + ort[0].length - ort[1].length;
+        out.push({ start: start, end: b + ort[0].length });
+      }
+    });
+    return out;
+  }
+
   function isIban(roh) {
     var s = String(roh).replace(/[\s\-]/g, "").toUpperCase();
     if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
@@ -168,7 +282,9 @@
     DATUM: { description: "Datum: 12.03.2026, 1.3.85, 2026-03-12, 12/03/2026, 12. März 2026.",
       rules: [DATUM_ZAHL, DATUM_STRICH, DATUM_ISO, DATUM_WORT].filter(Boolean).map(function (r) { return [r, 0, null]; }) },
   };
-  var ORDER = ["SCHLUESSEL", "MAIL", "IBAN", "BETRAG", "RECHNUNG", "TELEFON", "DATUM"];
+  BUILTIN.ADRESSE = { description: "Anschrift: Straße mit Hausnummer, dahinter Postleitzahl und Ort.",
+    rules: [], stellen: adressStellen };
+  var ORDER = ["SCHLUESSEL", "MAIL", "IBAN", "BETRAG", "RECHNUNG", "TELEFON", "DATUM", "ADRESSE"];
   var ALIAS = { EMAIL: "MAIL", TEL: "TELEFON" };
   var DEFAULT_TYPES = ORDER.slice();
 
@@ -289,6 +405,9 @@
     ORDER.forEach(function (t) {
       if (types.indexOf(t) === -1) return;
       BUILTIN[t].rules.forEach(function (rule) { take(rule[0], t, rule[1], rule[2]); });
+      if (BUILTIN[t].stellen) BUILTIN[t].stellen(text).forEach(function (s) {
+        raw.push({ start: s.start, end: s.end, type: t, value: text.slice(s.start, s.end) });
+      });
     });
     normalizeValues(options).forEach(function (v) {
       take(rx("NAME", "(?<![\\p{L}\\p{N}])" + escapeRegExp(v.value) + "(?![\\p{L}\\p{N}])", "giu") ||
@@ -453,8 +572,8 @@
     parseVault: parseVault,
     InvalidPseudonymArgError: InvalidPseudonymArgError,
     _meta: {
-      generation: 2,
-      stand: "2026-10-02",
+      generation: 3,
+      stand: "2026-12-22",
       grade: "B",
       buildFree: true,
       protocolVersion: "0.1",
@@ -467,7 +586,7 @@
   };
 
   if (typeof console !== "undefined" && console.info) {
-    console.info("MODUL 25 PSEUDONYM Generation 2 bereit, Sorten: " + DEFAULT_TYPES.join("+") +
+    console.info("MODUL 25 PSEUDONYM Generation 3 bereit, Sorten: " + DEFAULT_TYPES.join("+") +
       " + NAME aus Liste" + (ausgefallen.length ? " — AUSGEFALLEN: " + ausgefallen.join(",") : ""));
   }
 })(typeof window !== "undefined" ? window : globalThis);
