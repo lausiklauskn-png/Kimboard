@@ -40,7 +40,7 @@ const EXPECTED_SHA256 = {
   "02_spore.js": "0cbf0664e2a79f1301c03e52f7ac0030d4b2961f03b97b38e8634827a52353c5",
   "03_embedding.js": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
   "25_pseudonym.js": "c06f85abe61ddb6ef51c7f6d576d2e914b03cff32df20feb30d5b07c278e3bd6",   // Maske vor dem KI-Richter (Sage Bau 04.K)
-  "04_match.js": "88028b8ecb81582d981769fdaf805b2d5b9692a43466af69e0fefa492c4dc017",
+  "04_match.js": "8238b702d0a40755a7009f53589d2f4be611b12662d83770c24ae60743f6aea3",
   "05_anastomose.js": "255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23",
   "05b_nostr_relay.js": "37eee5b196b3efad57131edd1cc3c0ee23acb97b5ca40740d6a0771db4b4a421",
   "07_apoptose.js": "0acdd6ab2d95e131fa6953061cc0e95a2396e05fff091a7dc690b2668a4c035a",

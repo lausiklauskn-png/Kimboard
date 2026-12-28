@@ -1800,6 +1800,7 @@
   // Namensliste (window.SAGE_KI_MASKE_NAMEN: Array oder Funktion, die eines
   // liefert). Ohne Liste erkennt Modul 25 keine Namen — dann wird nichts
   // gesendet. window.SAGE_KI_RICHTER_AUS = true schaltet den Richter ab.
+  var MASKE_FELDWORT = /(nummer|zeichen|konto|code|nr|datum)$|^(iban|bic|tel|telefon|handy|fax|mail|e-mail|plz|ort|geb|geboren|bank|kunde|vertrag|police|steuer-id)$/i;
   var MASKE_FUELLWOERTER = ["von", "van", "vom", "der", "den", "die", "das", "und", "zur", "zum", "del"];
 
   function richterAbgeschaltet() {
@@ -1833,10 +1834,17 @@
       if (typeof n !== "string" || !n.trim()) return;
       var ganz = n.normalize("NFC").trim();
       nimm(ganz);
-      // Angaben mit Ziffern (IBAN, Kundennummer) bleiben ganz, sonst würden
-      // Wörter wie „Kundennummer" überall verdeckt.
-      if (/\d/.test(ganz)) return;
-      ganz.split(/[\s,;]+/).forEach(function (w) {
+      // Jedes Wort auch einzeln (Nachname, Straße, Ort). Zahlen allein und
+      // Feld-Bezeichnungen (IBAN, Kundennummer) nicht: sie stünden überall verdeckt.
+      var mitZahl = /\d/.test(ganz);
+      ganz.split(/[\s,;\/()]+/).forEach(function (w) {
+        if (mitZahl) {
+          w = w.replace(/^[":„“]+|[":“”]+$/g, "");
+          if (!/str\.$/i.test(w)) w = w.replace(/\.+$/, "");
+          // Lange Nummern (Kunden-, Konto-Nummer) auch allein; PLZ, Hausnummer, Jahr nicht.
+          if (/\d/.test(w)) { if (w.replace(/\D/g, "").length >= 6) nimm(w); return; }
+          if (MASKE_FELDWORT.test(w)) return;
+        }
         if (w.length >= 3 && MASKE_FUELLWOERTER.indexOf(w.toLowerCase()) === -1) nimm(w);
       });
     });
